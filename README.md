@@ -9,6 +9,20 @@
 
 > ⚠️ **For research on devices you own or are authorized to test.** See [DISCLAIMER.md](DISCLAIMER.md).
 
+## How it works (no jailbreak, no hardware sniffer)
+
+```
+iPhone (target app)  ─USB─▶  rvictl  ─▶  rvi0 (decrypted IP packets)  ─▶  tcpdump  ─▶  pcap
+                  ╲
+                   ─USB─▶  idevicebtlogger  ─▶  pcap (decrypted HCI)
+                                                                  ╲
+                                                                   ─▶  tshark + decode_ptp_ip.py
+                                                                   ─▶  Claude / your AI agent
+                                                                   ─▶  protocol timeline + payload bytes
+```
+
+iOS is the endpoint of both the BLE link-layer encryption and the WiFi WPA association, so its kernel sees plaintext. Apple ships `rvictl` for IP and Apple co-maintains `idevicebtlogger` (via libimobiledevice) for HCI — both have existed for years. This skill packages them into a workflow and adds a Sony-aware decoder.
+
 ## What
 
 Trying to figure out how the official vendor app talks to your camera / smart lock / IoT plug, so you can build your own client? You don't need a $300 BLE sniffer or Charles Proxy on the iPhone. The iPhone exposes:
@@ -29,7 +43,7 @@ scripts/
 
 ## Why this exists
 
-While integrating a Sony A7 IV camera into a custom iOS app, every standard PTP-IP client failed: `OpenSession` succeeded, then everything hung. After capturing what the vendor's "Shutter" app actually does, the answer was obvious — Sony cameras require a private three-step handshake (`SonySDIOConnect 0x9201` with params `(1,0,0)`, `(2,0,0)`, `(3,0,0)`) before they accept any commands. You can't find this in Sony's public Camera Remote API docs because that's a different protocol on a different port.
+While integrating a Sony A7 IV camera into a custom iOS app, every standard PTP-IP client failed: `OpenSession` succeeded, then everything hung. Capturing what a working third-party camera-control app does on the wire surfaced the answer instantly — Sony cameras require a private three-step handshake (`SonySDIOConnect 0x9201` with params `(1,0,0)`, `(2,0,0)`, `(3,0,0)`) before they accept any commands. You can't find this in Sony's public Camera Remote API docs because that's a different protocol on a different port. The same opcode set is documented in [libgphoto2's ptp.h](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp.h), so the dictionary in `decode_ptp_ip.py` builds on prior public reverse-engineering effort, not original derivation from a proprietary binary.
 
 That kind of finding takes 30 minutes with this skill, vs. days with a hardware sniffer or no sniffer at all. The full Sony A7 IV protocol breakdown is in [docs/sony-a7m4-case-study.md](docs/sony-a7m4-case-study.md) (separate write-up).
 
@@ -77,6 +91,30 @@ The decoder emits structured text (one decoded packet per line) that's easy to f
 
 The reference docs in `references/` (BLE / WiFi / tshark recipes / sanitization) are written so an LLM consulting them mid-task gets the right next move without reading the whole skill. Treat them as context-on-demand.
 
+### System prompt snippet for your own agent
+
+If you're not on Claude Code and want an LLM to drive this workflow, paste this into your system prompt:
+
+```
+You have access to ios-protocol-capture, a toolkit for analyzing iPhone↔device
+traffic on macOS. Capture happens on the user's machine via these scripts (you
+invoke, user has USB+sudo):
+
+  - capture-ble.sh   <out.pcap>           BLE HCI capture (decrypted)
+  - capture-wifi.sh  <out.pcap>           WiFi capture via rvi0 (decrypted)
+  - capture-both.sh  <prefix>             both, time-aligned
+  - decode_ptp_ip.py                      pipe tshark output → annotated frames
+
+Workflow: (1) scope what to capture from the user's question, (2) run the right
+capture script, (3) wait for user to perform the action on iPhone, (4) parse
+the pcap with tshark+decoder, (5) report a *timeline* (T+0.0s relative) with
+hex payloads and decoded structure for non-trivial commands.
+
+Never fabricate hex bytes or opcodes. Quote what's actually in the pcap.
+Apply sanitization rules from references/sanitization.md before showing
+captures to the user.
+```
+
 ## Manual usage (no Claude)
 
 ```bash
@@ -94,7 +132,7 @@ tshark -r /tmp/myapp_session_wifi.pcap -Y "ptpip" \
 Output looks like:
 
 ```
-[137.504s →cam]    [InitCmdReq] Name='Shutter' GUID=4186d4f7…
+[137.504s →cam]    [InitCmdReq] Name='ExampleApp' GUID=4186d4f7…
 [137.522s →cam]    [OpReq] Op=0x1002(OpenSession) Txn=1 params=['0x41']
 [137.535s →cam]    [OpReq] Op=0x9201(SonySDIOConnect) Txn=3 params=['0x1','0x0','0x0']
 [137.544s →cam]    [OpReq] Op=0x9201(SonySDIOConnect) Txn=4 params=['0x2','0x0','0x0']
@@ -175,6 +213,10 @@ Please **don't** contribute device-specific decryption keys, jailbreak-only tech
 - Apple — `rvictl` (Remote Virtual Interface for iOS development since 2010s)
 - [Wireshark](https://www.wireshark.org) — pcap analysis
 - The Sony / PTP-IP reverse-engineering community ([gphoto2](https://github.com/gphoto/libgphoto2), [libsony-ptp](https://github.com/Bloodevil/sony_camera_api), various forums) for prior art that informed the opcode dictionary
+
+## Trademarks
+
+iPhone, iOS, and Apple are trademarks of Apple Inc. Sony and Alpha are trademarks of Sony Corporation. This project is not affiliated with, endorsed by, or sponsored by any of these companies. References to their products are nominative use describing what this tool helps analyze, not a claim of any commercial relationship. Other product names mentioned may be trademarks of their respective owners.
 
 ## License
 
