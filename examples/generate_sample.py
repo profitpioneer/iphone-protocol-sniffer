@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
 """Synthesize a Sony A7M4 PTP-IP handshake pcap from scratch.
 
-This file is **not** a real capture. Every byte is hand-constructed to
-demonstrate the protocol shape — Sony's three-step SDIOConnect handshake,
-shutter button presses via SDIOControlDevice. Use it as a fixture for
-verifying decode_ptp_ip.py without needing real hardware.
+PRIVACY GUARANTEE
+-----------------
+This file is NOT derived from any real capture. Every byte is procedurally
+constructed in pure Python from the public ISO 15740 PTP-IP framing spec
+plus publicly-observable Sony OpCode numbers (0x9201/0x9202/0x9207 etc.).
+
+  - IP addresses: RFC 1918 private space (192.168.0.0/16 / 192.168.122.0/24)
+  - MAC addresses: locally-administered range (02:00:00:00:00:0x), not assigned
+  - GUIDs: visibly fake patterns ("e1aab1e1ebadc0de…"), not vendor IDs
+  - No serial numbers, no WiFi credentials, no device identifiers, no PII
+
+The pcap this script outputs contains zero data that could fingerprint any
+real iPhone, real camera, or real user. Safe to commit and redistribute.
 
 Usage:
     python3 generate_sample.py [output.pcap]

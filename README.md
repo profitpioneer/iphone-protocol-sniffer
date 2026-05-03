@@ -1,9 +1,10 @@
 # ios-protocol-capture
 
-> A Claude Code skill for reverse-engineering how iOS apps talk to external devices — BLE pairing, WiFi commands, private protocols. Captures iPhone HCI + WiFi traffic (already decrypted, no external sniffer needed) and decodes it down to the wire.
+> **Zero-jailbreak. USB only.** Reverse-engineer how iOS apps talk to external devices — BLE pairing, WiFi commands, private protocols. iPhone exposes its full HCI + WiFi packet stream over USB, already decrypted, with no Configuration Profile, no jailbreak, no $300 hardware sniffer. This is a Claude Code skill packaging the workflow.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![macOS](https://img.shields.io/badge/macOS-required-black)
+![Zero Jailbreak](https://img.shields.io/badge/jailbreak-not%20required-success)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-orange)
 
 > ⚠️ **For research on devices you own or are authorized to test.** See [DISCLAIMER.md](DISCLAIMER.md).
@@ -57,6 +58,24 @@ The skill auto-triggers when you mention reverse-engineering iOS↔device commun
 > *"How do I see what API the official Tuya app uses to set up a smart plug?"*
 
 Claude reads the skill, runs the right capture script, and walks you through the analysis.
+
+## For AI agents
+
+This repo doubles as a [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills). The `SKILL.md` at the repo root is what Claude reads — it has the YAML frontmatter Claude Code expects, plus instructions structured for an LLM agent rather than a human reader. Drop the whole repo into `~/.claude/skills/ios-protocol-capture/` and Claude auto-triggers it on relevant prompts.
+
+If you're building your own agent (LangChain, custom tool-use loop, OpenAI function calling, etc.), the integration shape is:
+
+| Capability | Tool | Input | Output |
+|------------|------|-------|--------|
+| Capture BLE | `scripts/capture-ble.sh <out.pcap>` | output path | pcap file |
+| Capture WiFi | `scripts/capture-wifi.sh <out.pcap>` | output path | pcap file (requires sudo) |
+| Capture both, time-aligned | `scripts/capture-both.sh <prefix>` | prefix path | `<prefix>_ble.pcap` + `<prefix>_wifi.pcap` |
+| Decode PTP-IP frames | `python3 scripts/decode_ptp_ip.py` | tshark `-T fields` output via stdin | line-per-frame text |
+| Verify environment | `scripts/check-tools.sh` | — | exit 0 if ready |
+
+The decoder emits structured text (one decoded packet per line) that's easy to feed back into an LLM context for analysis. Wrap it in your agent's tool schema — for example, expose "capture session" as one tool and "decode pcap" as another, then have the agent call them in sequence.
+
+The reference docs in `references/` (BLE / WiFi / tshark recipes / sanitization) are written so an LLM consulting them mid-task gets the right next move without reading the whole skill. Treat them as context-on-demand.
 
 ## Manual usage (no Claude)
 

@@ -7,7 +7,7 @@ Run through this before pushing the repo public.
 - [ ] All scripts executable (`chmod +x scripts/*.sh scripts/*.py`)
 - [ ] `scripts/check-tools.sh` runs clean on a fresh machine
 - [ ] Python decoder syntax-checks (`python3 -m py_compile scripts/decode_ptp_ip.py`)
-- [ ] No personal paths leaked (`grep -rn "/Users/profitpioneer\|profitpioneer@" .`)
+- [ ] No personal paths leaked (`grep -rn "/Users/$USER\|$USER@" .`)
 - [ ] No real WiFi PSKs or device serials in any markdown
 - [ ] LICENSE present and dated
 - [ ] DISCLAIMER.md present
@@ -16,7 +16,7 @@ Run through this before pushing the repo public.
 ## Repo housekeeping
 
 - [ ] `.gitignore` excludes `*.pcap`, `*.pklg`, `*.logarchive`, `captures/`, `*-workspace/`
-- [ ] `evals/evals.json` references no path under `~/Users/profitpioneer/...`
+- [ ] `evals/evals.json` references no path under `~/Users/<your-username>/...`
 - [ ] No `examples/*.pcap` containing real credentials (see "sample data" below)
 
 ## GitHub repo settings to configure after push
