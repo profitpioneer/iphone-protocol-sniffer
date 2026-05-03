@@ -1,0 +1,23 @@
+{
+  "skill_name": "ios-protocol-capture",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm trying to make my iOS app work with a Sony A7 IV camera. The Shutter app talks to it fine, but my own app can connect over PTP/15740 and OpenSession works, but every command after that just hangs. I want to capture what Shutter actually does on the wire so I can copy the protocol. iPhone is plugged into my Mac. Help me set this up.",
+      "expected_output": "Walks user through a both-mode (BLE + WiFi) capture using capture-both.sh; explains time-alignment; mentions Sony three-step handshake (0x9201) is the likely missing piece; offers to analyze the resulting pcap.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "I have a BLE pcap at /tmp/test_ble.pcap — captured from my iPhone using idevicebtlogger. Please analyze it and tell me what's happening: which device is involved, what protocol pattern, and anything notable I should know.",
+      "expected_output": "Loads pcap, identifies the BLE peer device (Sony camera), walks through SMP pairing flow, decodes the key ATT writes (CCCD subscribe / EE01 / CC08 / CC09 notify), reads SSID + PW from CC06/CC07, notes the application errors 0x9D / 0x90 with proper interpretation, doesn't fabricate analysis.",
+      "files": ["/tmp/test_ble.pcap"]
+    },
+    {
+      "id": 3,
+      "prompt": "What's the right way to capture the WiFi traffic between my iPhone and a Tuya smart plug while it goes through the initial setup flow? I want to figure out what API the official Tuya app uses to provision the plug. Don't actually run the capture — just walk me through what I'd need to do.",
+      "expected_output": "Explains rvictl + tcpdump approach (no need for nRF / Charles MITM); mentions iPhone might be on a temporary AP from the plug during provisioning; flags TLS as a concern (likely cloud calls are HTTPS, only SNI plaintext); suggests mitmproxy for cloud TLS interception is outside this skill's scope but possible.",
+      "files": []
+    }
+  ]
+}

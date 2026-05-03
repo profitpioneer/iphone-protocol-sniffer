@@ -1,0 +1,23 @@
+# Captures contain sensitive data — never commit (synthetic examples are OK)
+*.pcap
+*.pcapng
+*.pklg
+*.logarchive
+captures/
+!examples/sony_a7m4_handshake.pcap
+
+# Eval artifacts (regenerated each run)
+*-workspace/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
